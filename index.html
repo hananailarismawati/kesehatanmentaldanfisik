@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seimbang - Mental & Physical Health</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .mobile-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 850px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        @media (min-width: 640px) {
+            .mobile-container {
+                height: 90vh;
+                margin-top: 5vh;
+                border-radius: 24px;
+            }
+        }
+        
+        /* Animasi Pernapasan */
+        .circle-breathe {
+            transition: all 1s ease-in-out;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            text-align: center;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .state-idle { background-color: #94a3b8; transform: scale(1); }
+        .state-inhale { background-color: #38bdf8; transform: scale(1.4); transition-duration: 4s; }
+        .state-hold { background-color: #34d399; transform: scale(1.4); transition-duration: 0.5s; }
+        .state-exhale { background-color: #818cf8; transform: scale(1); transition-duration: 8s; }
+        
+        /* Hide scrollbar for clean UI */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('home');
+            const [checkInDone, setCheckInDone] = useState(false);
+            const [stats, setStats] = useState({ sleep: 7, energy: 5, mood: 5 });
+            const [routine, setRoutine] = useState([]);
+
+            // Fungsi untuk menghasilkan rutinitas berdasarkan input check-in
+            const generateRoutine = (s, e, m) => {
+                let newRoutine = [];
+                if (s < 6 || e < 5) {
+                    newRoutine.push({ id: 1, time: "08:00", title: "Peregangan Lembut (10 Min)", type: "fisik", done: false });
+                    newRoutine.push({ id: 2, time: "13:00", title: "Power Nap / Istirahat Mata", type: "mental", done: false });
+                } else {
+                    newRoutine.push({ id: 1, time: "07:00", title: "Lari Pagi (30 Min)", type: "fisik", done: false });
+                    newRoutine.push({ id: 2, time: "12:00", title: "Jalan Kaki Singkat", type: "fisik", done: false });
+                }
+
+                if (m <= 4) {
+                    newRoutine.push({ id: 3, time: "19:00", title: "Sesi Curhat Jurnal & Meditasi", type: "mental", done: false });
+                } else {
+                    newRoutine.push({ id: 3, time: "20:00", title: "Baca Buku / Belajar Skill Baru", type: "mental", done: false });
+                }
+                setRoutine(newRoutine);
+                setCheckInDone(true);
+            };
+
+            const toggleTask = (id) => {
+                setRoutine(routine.map(task => task.id === id ? { ...task, done: !task.done } : task));
+            };
+
+            return (
+                <div className="mobile-container">
+                    {/* Header */}
+                    <div className="pt-8 pb-4 px-6 bg-gradient-to-r from-teal-500 to-emerald-400 text-white shadow-md z-10">
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <h1 className="text-2xl font-bold">Seimbang</h1>
+                                <p className="text-sm opacity-90">Fisik Kuat, Pikiran Tenang</p>
+                            </div>
+                            <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                                <span className="text-xl">🧑</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main Content Area */}
+                    <div className="flex-1 overflow-y-auto no-scrollbar bg-gray-50 pb-24">
+                        {activeTab === 'home' && (
+                            <HomeTab 
+                                checkInDone={checkInDone} 
+                                stats={stats} 
+                                setStats={setStats} 
+                                onCheckIn={() => generateRoutine(stats.sleep, stats.energy, stats.mood)}
+                                routine={routine}
+                                toggleTask={toggleTask}
+                            />
+                        )}
+                        {activeTab === 'fisik' && <FisikTab />}
+                        {activeTab === 'mental' && <MentalTab />}
+                    </div>
+
+                    {/* Bottom Navigation */}
+                    <div className="absolute bottom-0 w-full bg-white border-t border-gray-200 flex justify-around py-3 px-2 z-20">
+                        <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center p-2 ${activeTab === 'home' ? 'text-teal-600' : 'text-gray-400'}`}>
+                            <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                            <span className="text-xs font-semibold">Beranda</span>
+                        </button>
+                        <button onClick={() => setActiveTab('fisik')} className={`flex flex-col items-center p-2 ${activeTab === 'fisik' ? 'text-teal-600' : 'text-gray-400'}`}>
+                            <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            <span className="text-xs font-semibold">Fisik</span>
+                        </button>
+                        <button onClick={() => setActiveTab('mental')} className={`flex flex-col items-center p-2 ${activeTab === 'mental' ? 'text-teal-600' : 'text-gray-400'}`}>
+                            <svg className="w-6 h-6 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                            <span className="text-xs font-semibold">Mental</span>
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- Komponen Beranda ---
+        function HomeTab({ checkInDone, stats, setStats, onCheckIn, routine, toggleTask }) {
+            if (!checkInDone) {
+                return (
+                    <div className="p-6">
+                        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6">
+                            <h2 className="text-xl font-bold text-gray-800 mb-4">☀️ Pagi! Check-in dulu yuk.</h2>
+                            <p className="text-gray-500 text-sm mb-6">Bantu AI kami menyesuaikan jadwal terbaik untuk kondisimu hari ini.</p>
+                            
+                            <div className="space-y-6">
+                                <div>
+                                    <label className="flex justify-between text-sm font-semibold text-gray-700 mb-2">
+                                        <span>Jam Tidur Semalam</span>
+                                        <span className="text-teal-600">{stats.sleep} Jam</span>
+                                    </label>
+                                    <input type="range" min="2" max="12" value={stats.sleep} onChange={(e) => setStats({...stats, sleep: parseInt(e.target.value)})} className="w-full accent-teal-500" />
+                                </div>
+                                
+                                <div>
+                                    <label className="flex justify-between text-sm font-semibold text-gray-700 mb-2">
+                                        <span>Energi Fisik (1-10)</span>
+                                        <span className="text-teal-600">Level {stats.energy}</span>
+                                    </label>
+                                    <input type="range" min="1" max="10" value={stats.energy} onChange={(e) => setStats({...stats, energy: parseInt(e.target.value)})} className="w-full accent-teal-500" />
+                                    <div className="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>Sangat Lelah</span>
+                                        <span>Sangat Bugar</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="flex justify-between text-sm font-semibold text-gray-700 mb-2">
+                                        <span>Mood / Perasaan (1-10)</span>
+                                        <span className="text-teal-600">Level {stats.mood}</span>
+                                    </label>
+                                    <input type="range" min="1" max="10" value={stats.mood} onChange={(e) => setStats({...stats, mood: parseInt(e.target.value)})} className="w-full accent-teal-500" />
+                                    <div className="flex justify-between text-xs text-gray-400 mt-1">
+                                        <span>Sedih/Cemas</span>
+                                        <span>Sangat Bahagia</span>
+                                    </div>
+                                </div>
+
+                                <button onClick={onCheckIn} className="w-full bg-teal-500 text-white font-bold py-3 rounded-xl hover:bg-teal-600 transition-colors mt-4">
+                                    Simpan & Buat Jadwal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="p-6">
+                    <h2 className="text-lg font-bold text-gray-800 mb-4">🗓️ Jadwal Dinamismu Hari Ini</h2>
+                    <p className="text-sm text-gray-500 mb-4">Disusun berdasarkan kondisimu pagi ini.</p>
+                    
+                    <div className="space-y-3">
+                        {routine.map(task => (
+                            <div key={task.id} onClick={() => toggleTask(task.id)} className={`flex items-center p-4 rounded-xl cursor-pointer transition-all ${task.done ? 'bg-gray-100 opacity-60' : 'bg-white shadow-sm border border-gray-100'}`}>
+                                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center mr-4 ${task.done ? 'bg-teal-500 border-teal-500' : 'border-gray-300'}`}>
+                                    {task.done && <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>}
+                                </div>
+                                <div className="flex-1">
+                                    <h3 className={`font-semibold ${task.done ? 'line-through text-gray-500' : 'text-gray-800'}`}>{task.title}</h3>
+                                    <p className="text-xs text-gray-400">{task.time} • {task.type === 'fisik' ? '💪 Fisik' : '🧠 Mental'}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="mt-8 bg-blue-50 rounded-xl p-4 border border-blue-100 flex items-start">
+                        <div className="text-2xl mr-3">💡</div>
+                        <div>
+                            <h4 className="text-sm font-bold text-blue-800">Insight AI</h4>
+                            <p className="text-xs text-blue-600 mt-1">Karena energi dan mood-mu sedang di level {stats.energy}, kami mengurangi intensitas olahraga hari ini dan memperbanyak waktu relaksasi agar kamu tidak burnout.</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- Komponen Tab Fisik ---
+        function FisikTab() {
+            return (
+                <div className="p-6">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-6">Pusat Gerak 💪</h2>
+                    
+                    <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4 flex items-center justify-between">
+                        <div>
+                            <h3 className="text-sm text-gray-500">Langkah Hari Ini</h3>
+                            <p className="text-3xl font-bold text-teal-600 mt-1">4,230</p>
+                            <p className="text-xs text-gray-400 mt-1">Target: 8,000 langkah</p>
+                        </div>
+                        <div className="w-16 h-16 rounded-full border-4 border-teal-100 flex items-center justify-center">
+                            <span className="text-teal-500 font-bold">52%</span>
+                        </div>
+                    </div>
+
+                    <h3 className="font-bold text-gray-800 mt-6 mb-3">Rekomendasi Latihan</h3>
+                    <div className="space-y-3">
+                        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex">
+                            <div className="w-16 h-16 bg-gray-200 rounded-lg mr-4 bg-cover bg-center" style={{backgroundImage: "url('https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?ixlib=rb-1.2.1&auto=format&fit=crop&w=200&q=80')"}}></div>
+                            <div>
+                                <h4 className="font-bold text-gray-800">Yoga Restoratif</h4>
+                                <p className="text-xs text-gray-500 mt-1">15 Menit • Intensitas Rendah</p>
+                                <button className="mt-2 text-xs font-semibold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">Mulai</button>
+                            </div>
+                        </div>
+                        <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex">
+                            <div className="w-16 h-16 bg-gray-200 rounded-lg mr-4 bg-cover bg-center" style={{backgroundImage: "url('https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?ixlib=rb-1.2.1&auto=format&fit=crop&w=200&q=80')"}}></div>
+                            <div>
+                                <h4 className="font-bold text-gray-800">HIIT Pembakar Lemak</h4>
+                                <p className="text-xs text-gray-500 mt-1">20 Menit • Intensitas Tinggi</p>
+                                <button className="mt-2 text-xs font-semibold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">Mulai</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- Komponen Tab Mental (Pernapasan 4-7-8) ---
+        function MentalTab() {
+            const [breatheState, setBreatheState] = useState('idle'); // idle, inhale, hold, exhale
+            const [timer, setTimer] = useState(0);
+            const [isActive, setIsActive] = useState(false);
+
+            useEffect(() => {
+                let interval;
+                if (isActive) {
+                    // Logika sederhana untuk animasi 4-7-8
+                    const startCycle = () => {
+                        setBreatheState('inhale');
+                        setTimeout(() => {
+                            if(!isActive) return;
+                            setBreatheState('hold');
+                            setTimeout(() => {
+                                if(!isActive) return;
+                                setBreatheState('exhale');
+                            }, 7000); // Tahan 7 detik
+                        }, 4000); // Tarik 4 detik
+                    };
+
+                    startCycle();
+                    interval = setInterval(startCycle, 19000); // Total siklus 4+7+8 = 19 detik
+                } else {
+                    setBreatheState('idle');
+                    clearInterval(interval);
+                }
+                return () => clearInterval(interval);
+            }, [isActive]);
+
+            const getInstruction = () => {
+                switch(breatheState) {
+                    case 'inhale': return "Tarik Napas... (4s)";
+                    case 'hold': return "Tahan Napas... (7s)";
+                    case 'exhale': return "Hembuskan Perlahan... (8s)";
+                    default: return "Ketuk untuk Mulai";
+                }
+            };
+
+            return (
+                <div className="p-6 h-full flex flex-col">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-2">Ruang Tenang 🧠</h2>
+                    <p className="text-sm text-gray-500 mb-8">Teknik pernapasan 4-7-8 untuk meredakan cemas dan membantu tidur.</p>
+                    
+                    <div className="flex-1 flex flex-col items-center justify-center -mt-10">
+                        <div 
+                            onClick={() => setIsActive(!isActive)}
+                            className={`circle-breathe cursor-pointer state-${breatheState}`}
+                        >
+                            {isActive ? "" : "Mulai"}
+                        </div>
+                        
+                        <div className="mt-12 h-8 text-center">
+                            <p className="text-xl font-bold text-gray-700 transition-opacity">
+                                {getInstruction()}
+                            </p>
+                        </div>
+
+                        <button 
+                            onClick={() => setIsActive(!isActive)} 
+                            className={`mt-8 px-6 py-2 rounded-full font-bold ${isActive ? 'bg-red-100 text-red-600' : 'bg-teal-500 text-white'}`}
+                        >
+                            {isActive ? "Hentikan Sesi" : "Mulai Sesi Relaksasi"}
+                        </button>
+                    </div>
+
+                    <div className="mt-auto bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                        <h4 className="font-bold text-indigo-800 text-sm">Butuh bantuan lebih?</h4>
+                        <p className="text-xs text-indigo-600 mt-1">Bicara dengan psikolog mitra kami atau akses hotline SOS darurat di sini.</p>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
